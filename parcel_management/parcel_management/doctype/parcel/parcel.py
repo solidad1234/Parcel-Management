@@ -141,6 +141,7 @@ def _create_sales_invoice(doc, payment_received=0, mode_of_payment="", paid_amou
 		"doctype": "Sales Invoice",
 		"customer": doc.customer,
 		"due_date": frappe.utils.today(),
+		"parcel_reference": doc.name,
 		"items": [
 			{
 				"item_code": settings.parcel_service_item,

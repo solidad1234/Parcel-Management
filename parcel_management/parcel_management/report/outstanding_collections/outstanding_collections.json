@@ -1,0 +1,18 @@
+{
+ "add_total_row": 1,
+ "columns": [],
+ "creation": "2026-12-05 00:00:00.000000",
+ "disabled": 0,
+ "doctype": "Report",
+ "filters": [],
+ "is_standard": "Yes",
+ "modified": "2026-12-05 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Parcel Management",
+ "name": "Outstanding Collections",
+ "owner": "Administrator",
+ "ref_doctype": "Parcel",
+ "report_name": "Outstanding Collections",
+ "report_type": "Script Report",
+ "roles": []
+}

@@ -137,13 +137,22 @@ app_license = "mit"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Sales Invoice": {
+		"on_submit": "parcel_management.invoice_events.on_submit",
+		"on_cancel": "parcel_management.invoice_events.on_cancel",
+	}
+}
+
+# Fixtures
+# --------
+
+fixtures = [
+	{
+		"dt": "Custom Field",
+		"filters": [["dt", "=", "Sales Invoice"], ["fieldname", "=", "parcel_reference"]]
+	}
+]
 
 # Scheduled Tasks
 # ---------------
