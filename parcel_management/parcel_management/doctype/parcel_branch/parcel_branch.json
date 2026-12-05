@@ -1,0 +1,81 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:office",
+ "creation": "2026-12-02 10:37:10.619182",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "office",
+  "town",
+  "county",
+  "column_break_dexa",
+  "is_active",
+  "contact"
+ ],
+ "fields": [
+  {
+   "fieldname": "office",
+   "fieldtype": "Data",
+   "label": "Office/Stage",
+   "unique": 1
+  },
+  {
+   "fieldname": "town",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Town"
+  },
+  {
+   "fieldname": "county",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "County",
+   "options": "County"
+  },
+  {
+   "fieldname": "column_break_dexa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active"
+  },
+  {
+   "fieldname": "contact",
+   "fieldtype": "Data",
+   "label": "Contact"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-02 10:40:55.209419",
+ "modified_by": "Administrator",
+ "module": "Parcel Management",
+ "name": "Parcel Branch",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

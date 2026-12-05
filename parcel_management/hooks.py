@@ -148,23 +148,11 @@ app_license = "mit"
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"parcel_management.tasks.all"
-# 	],
-# 	"daily": [
-# 		"parcel_management.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"parcel_management.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"parcel_management.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"parcel_management.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"daily": [
+		"parcel_management.tasks.mark_unclaimed_parcels"
+	],
+}
 
 # Testing
 # -------

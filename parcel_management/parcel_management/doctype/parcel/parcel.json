@@ -1,0 +1,329 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 00:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "status",
+  "payment_mode",
+  "column_break_top",
+  "origin_branch",
+  "destination_branch",
+  "amount",
+  "section_sender",
+  "sender_details_column",
+  "sender_name",
+  "sender_phone",
+  "sender_email",
+  "sender_id_number",
+  "column_break_sender",
+  "recipient_name",
+  "recipient_phone",
+  "recipient_email",
+  "recipient_id_number",
+  "section_items",
+  "items",
+  "section_collection",
+  "collected_by",
+  "collector_phone",
+  "collector_id_number",
+  "collection_time",
+  "payment_status",
+  "sales_invoice",
+  "section_remarks",
+  "remarks",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "PM-.YYYY.-.#####",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "default": "Received",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Received\nDispatched\nIn Transit\nArrived at Destination\nReady for Pickup\nCollected\nReturned\nLost\nDamaged\nUnclaimed",
+   "reqd": 1
+  },
+  {
+   "default": "Pay on Delivery",
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Payment Mode",
+   "options": "Pay on Delivery\nPre-paid",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "origin_branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Origin Branch",
+   "options": "Parcel Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "destination_branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Destination Branch",
+   "options": "Parcel Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount (KES)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_sender",
+   "fieldtype": "Section Break",
+   "label": "Info"
+  },
+  {
+   "fieldname": "sender_name",
+   "fieldtype": "Data",
+   "label": "Sender Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sender_phone",
+   "fieldtype": "Data",
+   "label": "Sender Phone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sender_email",
+   "fieldtype": "Data",
+   "label": "Sender Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "sender_id_number",
+   "fieldtype": "Data",
+   "label": "Sender ID Number"
+  },
+  {
+   "fieldname": "column_break_sender",
+   "fieldtype": "Column Break",
+   "label": "Recipient Details"
+  },
+  {
+   "fieldname": "recipient_name",
+   "fieldtype": "Data",
+   "label": "Recipient Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "recipient_phone",
+   "fieldtype": "Data",
+   "label": "Recipient Phone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "recipient_email",
+   "fieldtype": "Data",
+   "label": "Recipient Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "recipient_id_number",
+   "fieldtype": "Data",
+   "label": "Recipient ID Number"
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Items"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Parcel Item"
+  },
+  {
+   "fieldname": "section_collection",
+   "fieldtype": "Section Break",
+   "label": "Collection Details"
+  },
+  {
+   "fieldname": "collected_by",
+   "fieldtype": "Data",
+   "label": "Collected By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "collector_phone",
+   "fieldtype": "Data",
+   "label": "Collector Phone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "collector_id_number",
+   "fieldtype": "Data",
+   "label": "Collector ID Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "collection_time",
+   "fieldtype": "Datetime",
+   "label": "Collection Time",
+   "read_only": 1
+  },
+  {
+   "default": "Unpaid",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Payment Status",
+   "options": "Unpaid\nPaid",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sales Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_remarks",
+   "fieldtype": "Section Break",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "sender_details_column",
+   "fieldtype": "Column Break",
+   "label": "Sender Details"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Parcel",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-04 15:59:45.924808",
+ "modified_by": "Administrator",
+ "module": "Parcel Management",
+ "name": "Parcel",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Parcel Operator",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "destination_branch, origin_branch,sender_name, recipient_name",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Blue",
+   "title": "Received"
+  },
+  {
+   "color": "Orange",
+   "title": "Dispatched"
+  },
+  {
+   "color": "Orange",
+   "title": "In Transit"
+  },
+  {
+   "color": "Purple",
+   "title": "Arrived at Destination"
+  },
+  {
+   "color": "Yellow",
+   "title": "Ready for Pickup"
+  },
+  {
+   "color": "Green",
+   "title": "Collected"
+  },
+  {
+   "color": "Red",
+   "title": "Returned"
+  },
+  {
+   "color": "Red",
+   "title": "Lost"
+  },
+  {
+   "color": "Red",
+   "title": "Damaged"
+  },
+  {
+   "color": "Gray",
+   "title": "Unclaimed"
+  }
+ ]
+}

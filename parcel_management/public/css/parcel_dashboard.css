@@ -1,0 +1,97 @@
+/* Parcel Dashboard styles */
+
+.parcel-dashboard .kpi-card {
+	background: var(--card-bg, #fff);
+	border-radius: 6px;
+	padding: 16px 12px 12px;
+	text-align: center;
+	box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+	transition: box-shadow 0.15s;
+	height: 100%;
+}
+
+.parcel-dashboard .kpi-card:hover {
+	box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+}
+
+.parcel-dashboard .kpi-icon {
+	font-size: 1.6rem;
+	line-height: 1;
+	margin-bottom: 6px;
+}
+
+.parcel-dashboard .kpi-count {
+	font-size: 2rem;
+	font-weight: 700;
+	color: var(--text-color, #1a1a1a);
+	line-height: 1;
+}
+
+.parcel-dashboard .kpi-label {
+	font-size: 0.72rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--text-muted, #6c757d);
+	margin-top: 4px;
+}
+
+.parcel-dashboard .metric-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	padding: 5px 0;
+	font-size: 0.9rem;
+}
+
+.parcel-dashboard .metric-label {
+	color: var(--text-muted, #6c757d);
+}
+
+.parcel-dashboard .metric-value {
+	font-weight: 600;
+}
+
+.parcel-dashboard .card {
+	border-radius: 6px;
+	box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.parcel-dashboard .card-header {
+	background: transparent;
+	border-bottom: 1px solid var(--border-color, #e0e0e0);
+	font-size: 0.85rem;
+	padding: 10px 14px;
+}
+
+.parcel-dashboard .table th {
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--text-muted, #6c757d);
+	border-top: none;
+	padding: 8px 12px;
+}
+
+.parcel-dashboard .table td {
+	font-size: 0.85rem;
+	padding: 7px 12px;
+	vertical-align: middle;
+}
+
+.parcel-dashboard .progress {
+	border-radius: 3px;
+	background: var(--border-color, #e9ecef);
+}
+
+.parcel-dashboard .border-warning {
+	border: 1px solid #f39c12 !important;
+}
+
+.parcel-dashboard .bg-warning {
+	background-color: #fef9e7 !important;
+}
+
+/* dark mode support */
+[data-theme="dark"] .parcel-dashboard .kpi-card {
+	background: var(--card-bg, #2c2c2c);
+}

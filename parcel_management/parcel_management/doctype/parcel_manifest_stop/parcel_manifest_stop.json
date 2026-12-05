@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "stop_order",
+  "branch",
+  "planned_arrival",
+  "planned_departure",
+  "column_break_stop",
+  "actual_arrival",
+  "status"
+ ],
+ "fields": [
+  {
+   "fieldname": "stop_order",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Stop #",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Branch",
+   "options": "Parcel Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "planned_arrival",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Planned Arrival"
+  },
+  {
+   "fieldname": "planned_departure",
+   "fieldtype": "Datetime",
+   "label": "Planned Departure"
+  },
+  {
+   "fieldname": "column_break_stop",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "actual_arrival",
+   "fieldtype": "Datetime",
+   "label": "Actual Arrival",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Pending\nArrived\nDeparted",
+   "default": "Pending",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Parcel Management",
+ "name": "Parcel Manifest Stop",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
