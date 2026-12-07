@@ -141,7 +141,10 @@ doc_events = {
 	"Sales Invoice": {
 		"on_submit": "parcel_management.invoice_events.on_submit",
 		"on_cancel": "parcel_management.invoice_events.on_cancel",
-	}
+	},
+	"Purchase Invoice": {
+		"before_save": "parcel_management.purchase_invoice_events.before_save",
+	},
 }
 
 # Fixtures
