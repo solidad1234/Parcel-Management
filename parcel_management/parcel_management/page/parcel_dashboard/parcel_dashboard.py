@@ -16,6 +16,7 @@ def get_dashboard_data():
 		"status_counts": _get_status_counts(),
 		"payment_summary": _get_payment_summary(),
 		"revenue": _get_revenue_summary(),
+		"profitability": _get_profitability_summary(),
 		"manifests": _get_manifest_summary(),
 		"top_routes": _get_top_routes(),
 		"unclaimed_soon": _get_unclaimed_soon(),
@@ -185,3 +186,74 @@ def _get_branch_summary():
 		ORDER BY ready_for_pickup DESC
 	""", as_dict=True)
 	return rows
+
+
+def _get_profitability_summary():
+	"""
+	Revenue (from parcel Sales Invoices) vs Expenses (Purchase Invoices + Journal Entries
+	tagged with for_courier_services=1). Returns this month, last month, and all-time figures.
+	"""
+	# ── Expenses: Purchase Invoices ──────────────────────────────────
+	pi_rows = frappe.db.sql("""
+		SELECT
+			SUM(CASE
+				WHEN MONTH(posting_date) = MONTH(CURDATE())
+				 AND YEAR(posting_date) = YEAR(CURDATE())
+				THEN grand_total ELSE 0
+			END) AS this_month,
+			SUM(CASE
+				WHEN (
+					(MONTH(CURDATE()) = 1
+						AND MONTH(posting_date) = 12
+						AND YEAR(posting_date) = YEAR(CURDATE()) - 1)
+					OR
+					(MONTH(CURDATE()) > 1
+						AND MONTH(posting_date) = MONTH(CURDATE()) - 1
+						AND YEAR(posting_date) = YEAR(CURDATE()))
+				)
+				THEN grand_total ELSE 0
+			END) AS last_month,
+			SUM(grand_total) AS all_time
+		FROM `tabPurchase Invoice`
+		WHERE docstatus = 1
+		  AND for_courier_services = 1
+	""", as_dict=True)
+
+	# ── Expenses: Journal Entries ─────────────────────────────────────
+	je_rows = frappe.db.sql("""
+		SELECT
+			SUM(CASE
+				WHEN MONTH(posting_date) = MONTH(CURDATE())
+				 AND YEAR(posting_date) = YEAR(CURDATE())
+				THEN total_debit ELSE 0
+			END) AS this_month,
+			SUM(CASE
+				WHEN (
+					(MONTH(CURDATE()) = 1
+						AND MONTH(posting_date) = 12
+						AND YEAR(posting_date) = YEAR(CURDATE()) - 1)
+					OR
+					(MONTH(CURDATE()) > 1
+						AND MONTH(posting_date) = MONTH(CURDATE()) - 1
+						AND YEAR(posting_date) = YEAR(CURDATE()))
+				)
+				THEN total_debit ELSE 0
+			END) AS last_month,
+			SUM(total_debit) AS all_time
+		FROM `tabJournal Entry`
+		WHERE docstatus = 1
+		  AND for_courier_services = 1
+	""", as_dict=True)
+
+	pi = pi_rows[0] if pi_rows else {}
+	je = je_rows[0] if je_rows else {}
+
+	exp_this_month = (pi.get("this_month") or 0) + (je.get("this_month") or 0)
+	exp_last_month = (pi.get("last_month") or 0) + (je.get("last_month") or 0)
+	exp_all_time   = (pi.get("all_time") or 0)   + (je.get("all_time") or 0)
+
+	return {
+		"expenses_this_month": exp_this_month,
+		"expenses_last_month": exp_last_month,
+		"expenses_all_time":   exp_all_time,
+	}

@@ -49,6 +49,28 @@ frappe.pages["parcel-dashboard"].on_page_load = function (wrapper) {
 				</div>
 			</div>
 
+			<!-- Profitability -->
+			<div class="row mt-1">
+				<div class="col-md-4 mb-3">
+					<div class="card h-100" style="border-top:4px solid #2ecc71">
+						<div class="card-header"><b>💰 ${__("Revenue (KES)")}</b></div>
+						<div class="card-body" id="profit-revenue"></div>
+					</div>
+				</div>
+				<div class="col-md-4 mb-3">
+					<div class="card h-100" style="border-top:4px solid #e74c3c">
+						<div class="card-header"><b>📉 ${__("Expenses (KES)")}</b></div>
+						<div class="card-body" id="profit-expenses"></div>
+					</div>
+				</div>
+				<div class="col-md-4 mb-3">
+					<div class="card h-100" style="border-top:4px solid #3498db">
+						<div class="card-header"><b>📊 ${__("Gross Profit (KES)")}</b></div>
+						<div class="card-body" id="profit-gross"></div>
+					</div>
+				</div>
+			</div>
+
 			<!-- Branch + Manifests -->
 			<div class="row mt-1">
 				<div class="col-md-6 mb-3">
@@ -87,9 +109,9 @@ frappe.pages["parcel-dashboard"].on_page_load = function (wrapper) {
 		</div>
 	`);
 
-	load_dashboard(wrapper);
-	$(wrapper).on("click", "#refresh-dashboard", () => load_dashboard(wrapper));
-};
+		load_dashboard(wrapper);
+		$(wrapper).on("click", "#refresh-dashboard", () => load_dashboard(wrapper));
+	};
 
 frappe.pages["parcel-dashboard"].on_page_show = function (wrapper) {
 	load_dashboard(wrapper);
@@ -106,6 +128,7 @@ function load_dashboard(wrapper) {
 			render_status_cards(d.status_counts);
 			render_revenue(d.revenue);
 			render_invoice_summary(d.payment_summary);
+			render_profitability(d.revenue, d.profitability);
 			render_branch_summary(d.branch_summary);
 			render_manifests(d.manifests);
 			render_unclaimed_warning(d.unclaimed_soon);
@@ -193,7 +216,60 @@ function render_revenue(rev) {
 	`);
 }
 
-// ─── Invoice + Payment Mode ───────────────────────────────────────────
+// ─── Profitability cards ──────────────────────────────────────────────
+
+function render_profitability(rev, exp) {
+	rev = rev || {};
+	exp = exp || {};
+	const fmt = v => `KES ${frappe.utils.formatNumber(v || 0, null, 2)}`;
+
+	const rev_this  = rev.this_month  || 0;
+	const rev_last  = rev.last_month  || 0;
+	const rev_all   = rev.all_time    || 0;
+
+	const exp_this  = exp.expenses_this_month || 0;
+	const exp_last  = exp.expenses_last_month || 0;
+	const exp_all   = exp.expenses_all_time   || 0;
+
+	const gp_this   = rev_this - exp_this;
+	const gp_last   = rev_last - exp_last;
+	const gp_all    = rev_all  - exp_all;
+
+	function metric_row(label, value, color) {
+		return `<div class="d-flex justify-content-between py-1">
+			<span class="text-muted">${label}</span>
+			<span class="font-weight-semibold" style="color:${color || "inherit"}">${fmt(value)}</span>
+		</div>`;
+	}
+
+	// Revenue card
+	$("#profit-revenue").html(
+		metric_row(__("This Month"), rev_this) +
+		metric_row(__("Last Month"), rev_last) +
+		`<hr class="my-2">` +
+		metric_row(__("All Time"), rev_all, "#2ecc71")
+	);
+
+	// Expenses card
+	$("#profit-expenses").html(
+		metric_row(__("This Month"), exp_this) +
+		metric_row(__("Last Month"), exp_last) +
+		`<hr class="my-2">` +
+		metric_row(__("All Time"), exp_all, "#e74c3c")
+	);
+
+	// Gross Profit card
+	const gp_color = gp_this >= 0 ? "#2ecc71" : "#e74c3c";
+	const gp_all_color = gp_all >= 0 ? "#2ecc71" : "#e74c3c";
+	$("#profit-gross").html(
+		metric_row(__("This Month"), gp_this, gp_color) +
+		metric_row(__("Last Month"), gp_last, gp_last >= 0 ? "#2ecc71" : "#e74c3c") +
+		`<hr class="my-2">` +
+		metric_row(__("All Time"), gp_all, gp_all_color)
+	);
+}
+
+// ─── Invoice + Payment Mode ────────────────────────────────────────────
 
 function render_invoice_summary(summary) {
 	summary = summary || {};
