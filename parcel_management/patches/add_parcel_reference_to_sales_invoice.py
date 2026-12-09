@@ -16,6 +16,7 @@ def execute():
 				"insert_after": "remarks",
 				"read_only": 1,
 				"in_standard_filter": 1,
+				"is_system_generated": 0,
 			}
 		]
 	})

@@ -153,7 +153,7 @@ doc_events = {
 fixtures = [
 	{
 		"dt": "Custom Field",
-		"filters": [["dt", "=", "Sales Invoice"], ["fieldname", "=", "parcel_reference"]]
+		"filters": [["module", "=", "Parcel Management"]]
 	}
 ]
 

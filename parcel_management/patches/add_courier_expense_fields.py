@@ -14,6 +14,7 @@ def execute():
 				"label": "For Courier Services",
 				"insert_after": "remarks",
 				"default": "0",
+				"is_system_generated": 0,
 				"description": "Tick if this purchase order is a courier/parcel operations expense.",
 			}
 		],
@@ -24,6 +25,7 @@ def execute():
 				"label": "For Courier Services",
 				"insert_after": "remarks",
 				"default": "0",
+				"is_system_generated": 0,
 				"description": "Tick if this purchase invoice is a courier/parcel operations expense. Auto-set when created from a tagged Purchase Order.",
 			}
 		],
@@ -34,6 +36,7 @@ def execute():
 				"label": "For Courier Services",
 				"insert_after": "user_remark",
 				"default": "0",
+				"is_system_generated": 0,
 				"description": "Tick if this journal entry records a courier/parcel operations expense.",
 			}
 		],

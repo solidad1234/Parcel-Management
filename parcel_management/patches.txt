@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 parcel_management.patches.add_parcel_reference_to_sales_invoice
 parcel_management.patches.add_courier_expense_fields
+parcel_management.patches.set_parcel_default_print_format
