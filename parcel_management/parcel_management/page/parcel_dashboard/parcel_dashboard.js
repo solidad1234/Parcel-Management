@@ -186,7 +186,7 @@ function render_status_cards(rows) {
 
 function render_revenue(rev) {
 	rev = rev || {};
-	const fmt = v => `KES ${frappe.utils.formatNumber(v || 0, null, 2)}`;
+	const fmt = v => `KES ${format_number(v || 0, null, 2)}`;
 	const change = rev.last_month > 0
 		? (((rev.this_month - rev.last_month) / rev.last_month) * 100).toFixed(1)
 		: null;
@@ -221,7 +221,7 @@ function render_revenue(rev) {
 function render_profitability(rev, exp) {
 	rev = rev || {};
 	exp = exp || {};
-	const fmt = v => `KES ${frappe.utils.formatNumber(v || 0, null, 2)}`;
+	const fmt = v => `KES ${format_number(v || 0, null, 2)}`;
 
 	const rev_this  = rev.this_month  || 0;
 	const rev_last  = rev.last_month  || 0;
@@ -274,7 +274,7 @@ function render_profitability(rev, exp) {
 function render_invoice_summary(summary) {
 	summary = summary || {};
 	const inv = summary.invoices || {};
-	const fmt = v => `KES ${frappe.utils.formatNumber(v || 0, null, 2)}`;
+	const fmt = v => `KES ${format_number(v || 0, null, 2)}`;
 
 	$("#invoice-summary").html(`
 		<div class="d-flex justify-content-between py-1">
@@ -295,7 +295,7 @@ function render_invoice_summary(summary) {
 	let html = modes.map(m => `
 		<div class="d-flex justify-content-between py-1">
 			<span class="text-muted">${__(m.payment_mode)}</span>
-			<span>${frappe.utils.formatNumber(m.count, null, 0)}
+			<span>${format_number(m.count, null, 0)}
 				<small class="text-muted">(${fmt(m.total)})</small>
 			</span>
 		</div>
@@ -371,7 +371,7 @@ function render_unclaimed_warning(rows) {
 			<td>${r.recipient_name}</td>
 			<td>${r.destination_branch}</td>
 			<td>${frappe.datetime.str_to_user(r.modified)}</td>
-			<td class="text-right">KES ${frappe.utils.formatNumber(r.amount, null, 2)}</td>
+			<td class="text-right">KES ${format_number(r.amount, null, 2)}</td>
 		</tr>`).join("");
 
 	container.html(`
@@ -449,7 +449,7 @@ function render_recent_parcels(rows) {
 			<td>${r.destination_branch}</td>
 			<td><span class="indicator-pill ${status_colors[r.status] || "grey"}">${__(r.status)}</span></td>
 			<td><span class="indicator-pill ${paid ? "green" : "orange"}">${__(r.payment_status || "Unpaid")}</span></td>
-			<td class="text-right">${frappe.utils.formatNumber(r.amount, null, 2)}</td>
+			<td class="text-right">${format_number(r.amount, null, 2)}</td>
 		</tr>`;
 	});
 	html += "</tbody></table>";

@@ -1,0 +1,327 @@
+{% set total_qty = doc.items | sum(attribute='qty') if doc.items else 0 %}
+{% set total_weight = doc.items | sum(attribute='weight') if doc.items else 0 %}
+
+<style>
+  /* ── Reset & base ─────────────────────────── */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body, .waybill-wrap {
+    font-family: 'Arial Narrow', Arial, sans-serif;
+    font-size: 11px;
+    color: #000;
+    background: #fff;
+    width: 80mm;          /* standard 80 mm thermal roll */
+  }
+
+  .waybill-wrap {
+    padding: 4mm 4mm 6mm 4mm;
+  }
+
+  /* ── Header ───────────────────────────────── */
+  .header {
+    border: 2px solid #000;
+    padding: 5px 8px;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .header .company {
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .header .tagline {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #444;
+    margin-top: 2px;
+  }
+
+  /* ── Divider ──────────────────────────────── */
+  .divider {
+    border-top: 1.5px solid #000;
+    margin: 5px 0;
+  }
+  .divider-thin {
+    border-top: 0.5px solid #aaa;
+    margin: 4px 0;
+  }
+
+  /* ── Waybill block ────────────────────────── */
+  .waybill-block {
+    text-align: center;
+    margin: 6px 0;
+  }
+  .waybill-block .label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .waybill-block .waybill-no {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+  .waybill-block .route {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+  .waybill-block .date-line {
+    font-size: 9px;
+    color: #555;
+    margin-top: 3px;
+  }
+
+  /* ── Section heading ──────────────────────── */
+  .section-heading {
+    font-size: 9px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 3px;
+  }
+
+  /* ── Party block ──────────────────────────── */
+  .party-block {
+    margin-bottom: 2px;
+    line-height: 1.5;
+  }
+  .party-block .party-name {
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .party-block .party-line {
+    font-size: 10px;
+  }
+
+  /* ── Items table ──────────────────────────── */
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+    font-size: 10px;
+  }
+  .items-table th {
+    border: 1px solid #000;
+    padding: 3px 4px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-align: center;
+    background: #000;
+    color: #fff;
+  }
+  .items-table td {
+    border: 1px solid #555;
+    padding: 3px 4px;
+    vertical-align: top;
+  }
+  .items-table td.desc { text-align: left; }
+  .items-table td.num  { text-align: center; }
+
+  /* ── Summary row ──────────────────────────── */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin-top: 4px;
+    font-weight: 700;
+  }
+
+  /* ── Amount ───────────────────────────────── */
+  .amount-block {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0;
+    padding: 3px 0;
+    border-top: 1.5px solid #000;
+    border-bottom: 1.5px solid #000;
+  }
+  .amount-block .amount-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .amount-block .amount-value {
+    font-size: 14px;
+    font-weight: 900;
+  }
+
+  /* ── Payment mode pill ────────────────────── */
+  .payment-pill {
+    display: inline-block;
+    border: 1.5px solid #000;
+    padding: 1px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ── Remarks ──────────────────────────────── */
+  .remarks-block {
+    font-size: 9px;
+    font-style: italic;
+    color: #444;
+    margin-top: 3px;
+  }
+
+  /* ── Footer ───────────────────────────────── */
+  .footer {
+    text-align: center;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1.5px solid #000;
+    color: #222;
+  }
+
+  /* ── Signature line ───────────────────────── */
+  .sig-line {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 9px;
+  }
+  .sig-line .sig-box {
+    width: 48%;
+  }
+  .sig-line .sig-box .sig-title {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 8px;
+  }
+  .sig-line .sig-box .sig-rule {
+    border-top: 1px solid #000;
+    margin-top: 10px;
+    margin-bottom: 2px;
+  }
+</style>
+
+<div class="waybill-wrap">
+
+  <!-- ── HEADER ─────────────────────────────── -->
+  <div class="header">
+    <div class="company">Metrotrans Courier Services</div>
+    <div class="tagline">Fast · Reliable · Secure</div>
+  </div>
+
+  <!-- ── WAYBILL NUMBER + ROUTE ─────────────── -->
+  <div class="waybill-block">
+    <div class="label">Waybill No.</div>
+    <div class="waybill-no">{{ doc.name }}</div>
+    <div class="route">{{ doc.origin_branch }} &mdash; {{ doc.destination_branch }}</div>
+    <div class="date-line">Date: {{ frappe.format(doc.creation, {"fieldtype":"Date"}) }}</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ── SENDER ─────────────────────────────── -->
+  <div class="section-heading">Sender Details</div>
+  <div class="party-block">
+    <div class="party-name">{{ doc.sender_name }}</div>
+    <div class="party-line"><b>Tel:</b> {{ doc.sender_phone }}</div>
+    {% if doc.sender_email %}
+    <div class="party-line"><b>Email:</b> {{ doc.sender_email }}</div>
+    {% endif %}
+    {% if doc.sender_id_number %}
+    <div class="party-line">ID: {{ doc.sender_id_number }}</div>
+    {% endif %}
+    <div class="party-line">Branch: <strong>{{ doc.origin_branch }}</strong></div>
+  </div>
+
+  <div class="divider-thin"></div>
+
+  <!-- ── RECIPIENT ──────────────────────────── -->
+  <div class="section-heading">Recipient Details</div>
+  <div class="party-block">
+    <div class="party-name">{{ doc.recipient_name }}</div>
+    <div class="party-line"><b>Tel:</b> {{ doc.recipient_phone }}</div>
+    {% if doc.recipient_email %}
+    <div class="party-line"><b>Email:</b> {{ doc.recipient_email }}</div>
+    {% endif %}
+    {% if doc.recipient_id_number %}
+    <div class="party-line">ID: {{ doc.recipient_id_number }}</div>
+    {% endif %}
+    <div class="party-line">Branch: <strong>{{ doc.destination_branch }}</strong></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ── ITEMS ──────────────────────────────── -->
+  <div class="section-heading">Items</div>
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th style="width:50%">Description</th>
+        <th style="width:20%">Qty</th>
+        <th style="width:30%">Weight (kg)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in doc.items %}
+      <tr>
+        <td class="desc">{{ item.description }}</td>
+        <td class="num">{{ item.qty }}</td>
+        <td class="num">{{ item.weight if item.weight else "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- totals -->
+  <div class="summary-row">
+    <span>Total Pieces: {{ total_qty }}</span>
+    <span>Total Weight: {{ "%.2f"|format(total_weight) }} kg</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ── AMOUNT + PAYMENT ───────────────────── -->
+  <div class="amount-block">
+    <span class="amount-label">Amount (KES)</span>
+    <span class="amount-value">{{ frappe.format(doc.amount, {"fieldtype":"Currency"}) }}</span>
+  </div>
+  <div style="margin-top:3px; font-size:9px;">
+    Payment: <span class="payment-pill">{{ doc.payment_mode }}</span>
+    &nbsp;&nbsp;
+    Status: <span class="payment-pill">{{ doc.payment_status or "Unpaid" }}</span>
+  </div>
+
+  {% if doc.remarks %}
+  <div class="remarks-block">Remarks: {{ doc.remarks }}</div>
+  {% endif %}
+
+  <div class="divider"></div>
+
+  <!-- ── SIGNATURE LINES ────────────────────── -->
+  <div class="sig-line">
+    <div class="sig-box">
+      <div class="sig-rule"></div>
+      <div class="sig-title">Sender Signature</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-rule"></div>
+      <div class="sig-title">Received By</div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ─────────────────────────────── -->
+  <div class="footer">
+    Please Handle With Care &bull; Keep Dry &bull; Do Not Bend
+  </div>
+
+</div>

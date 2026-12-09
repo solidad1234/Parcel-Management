@@ -19,6 +19,7 @@ function is_valid_email(email) {
 frappe.ui.form.on("Parcel", {
 	refresh(frm) {
 		frm.trigger("set_status_color");
+		frm.trigger("add_create_invoice_button");
 		frm.trigger("add_collect_button");
 		frm.trigger("add_view_invoice_button");
 		frm.trigger("add_exception_buttons");
@@ -49,84 +50,67 @@ frappe.ui.form.on("Parcel", {
 		}
 	},
 
-	// ── Collect Parcel ───────────────────────────────────────────────
-	add_collect_button(frm) {
-		if (frm.doc.docstatus !== 1 || frm.doc.status !== "Ready for Pickup") return;
+	// ── Create Invoice (available any time, pre-paid or otherwise) ───
+	add_create_invoice_button(frm) {
+		// Show when: submitted, no invoice yet, not collected/cancelled
+		if (frm.doc.docstatus !== 1) return;
+		if (frm.doc.sales_invoice) return;  // already invoiced
+		if (frm.doc.status === "Collected") return;  // collect button handles this
 
-		frm.add_custom_button(__("Collect Parcel"), () => {
+		const is_prepaid = frm.doc.payment_mode === "Pre-paid";
+
+		frm.add_custom_button(__("Create Invoice"), () => {
 			const d = new frappe.ui.Dialog({
-				title: __("Collect Parcel"),
+				title: __("Create Invoice"),
 				fields: [
-					// ── Collector details ──────────────────────────────
 					{
-						label: __("Collected By (Full Name)"),
-						fieldname: "collected_by",
-						fieldtype: "Data",
-						reqd: 1,
+						fieldtype: "HTML",
+						options: `<div class="alert alert-info" style="font-size:12px;margin-bottom:8px;">
+							<b>${__("Parcel:")}</b> ${frm.doc.name} &nbsp;|&nbsp;
+							<b>${__("Amount:")}</b> KES ${format_number(frm.doc.amount, null, 2)}
+						</div>`,
 					},
-					{
-						label: __("Collector Phone"),
-						fieldname: "collector_phone",
-						fieldtype: "Data",
-						description: __("Format: 07XXXXXXXX or +2547XXXXXXXX"),
-					},
-					{
-						label: __("Collector ID Number"),
-						fieldname: "collector_id_number",
-						fieldtype: "Data",
-					},
-					{ fieldtype: "Section Break", label: __("Payment") },
-					// ── Payment toggle ─────────────────────────────────
 					{
 						label: __("Payment Received"),
 						fieldname: "payment_received",
 						fieldtype: "Check",
-						default: 0,
+						default: is_prepaid ? 1 : 0,
+						description: is_prepaid
+							? __("Pre-paid: tick if customer is paying now.")
+							: __("Tick if payment is being collected at this point."),
 					},
-					{ fieldtype: "Column Break" },
-					// placeholder to balance layout
-					{ fieldtype: "HTML", fieldname: "spacer", options: "" },
-					{ fieldtype: "Section Break", fieldname: "payment_section", label: "" },
-					// ── Payment fields (shown only when checkbox ticked) ─
 					{
 						label: __("Mode of Payment"),
 						fieldname: "mode_of_payment",
 						fieldtype: "Link",
 						options: "Mode of Payment",
-						depends_on: "eval:doc.payment_received == 1",
-						mandatory_depends_on: "eval:doc.payment_received == 1",
+						hidden: 1,
 					},
-					{ fieldtype: "Column Break" },
 					{
 						label: __("Amount (KES)"),
 						fieldname: "paid_amount",
 						fieldtype: "Currency",
 						default: frm.doc.amount,
-						depends_on: "eval:doc.payment_received == 1",
-						mandatory_depends_on: "eval:doc.payment_received == 1",
+						hidden: 1,
 					},
 				],
-				primary_action_label: __("Confirm Collection"),
+				primary_action_label: __("Create Invoice"),
 				primary_action(values) {
-					// Client-side phone validation
-					if (values.collector_phone && !is_valid_ke_phone(values.collector_phone)) {
-						frappe.msgprint({
-							title: __("Invalid Phone Number"),
-							message: __("Collector Phone '{0}' is not a valid Kenyan number.", [values.collector_phone]),
-							indicator: "red",
-						});
-						return;
+					if (values.payment_received) {
+						if (!values.mode_of_payment) {
+							frappe.msgprint({ title: __("Required"), message: __("Please select Mode of Payment."), indicator: "red" });
+							return;
+						}
+						if (!values.paid_amount || values.paid_amount <= 0) {
+							frappe.msgprint({ title: __("Required"), message: __("Please enter a valid Amount."), indicator: "red" });
+							return;
+						}
 					}
-
 					d.hide();
-
 					frappe.call({
-						method: `${PARCEL_API}.collect_parcel`,
+						method: `${PARCEL_API}.create_invoice`,
 						args: {
 							parcel_name: frm.doc.name,
-							collected_by: values.collected_by,
-							collector_phone: values.collector_phone || "",
-							collector_id_number: values.collector_id_number || "",
 							payment_received: values.payment_received ? 1 : 0,
 							mode_of_payment: values.mode_of_payment || "",
 							paid_amount: values.paid_amount || 0,
@@ -136,7 +120,7 @@ frappe.ui.form.on("Parcel", {
 								const paid = r.message.payment_status === "Paid";
 								frappe.show_alert({
 									message: __(
-										"Parcel collected. Invoice {0} created. Payment: {1}.",
+										"Invoice {0} created. Payment: {1}.",
 										[r.message.invoice, r.message.payment_status]
 									),
 									indicator: paid ? "green" : "orange",
@@ -147,8 +131,133 @@ frappe.ui.form.on("Parcel", {
 					});
 				},
 			});
+
+			function toggle_payment_fields() {
+				const checked = d.get_value("payment_received");
+				d.set_df_property("mode_of_payment", "hidden", checked ? 0 : 1);
+				d.set_df_property("paid_amount", "hidden", checked ? 0 : 1);
+				d.refresh();
+			}
+
+			d.fields_dict.payment_received.$input.on("change", toggle_payment_fields);
 			d.show();
+			setTimeout(toggle_payment_fields, 80);
 		}, __("Actions"));
+	},
+
+	// ── Collect Parcel ───────────────────────────────────────────────
+	add_collect_button(frm) {
+		if (frm.doc.docstatus !== 1 || frm.doc.status !== "Ready for Pickup") return;
+
+		const already_invoiced = !!frm.doc.sales_invoice;
+		const already_paid = frm.doc.payment_status === "Paid";
+
+		const d = new frappe.ui.Dialog({
+			title: __("Collect Parcel"),
+			fields: [
+				{
+					label: __("Collected By (Full Name)"),
+					fieldname: "collected_by",
+					fieldtype: "Data",
+					reqd: 1,
+				},
+				{
+					label: __("Collector Phone"),
+					fieldname: "collector_phone",
+					fieldtype: "Data",
+					description: __("Format: 07XXXXXXXX or +2547XXXXXXXX"),
+				},
+				{
+					label: __("Collector ID Number"),
+					fieldname: "collector_id_number",
+					fieldtype: "Data",
+				},
+				...(already_paid ? [] : [
+					{ fieldtype: "Section Break", label: __("Payment") },
+					{
+						label: __("Payment Received"),
+						fieldname: "payment_received",
+						fieldtype: "Check",
+						default: 0,
+						description: already_invoiced
+							? __("Invoice exists. Tick to record payment against it.")
+							: __("Tick to record payment and mark invoice as paid."),
+					},
+					{
+						label: __("Mode of Payment"),
+						fieldname: "mode_of_payment",
+						fieldtype: "Link",
+						options: "Mode of Payment",
+						hidden: 1,
+					},
+					{
+						label: __("Amount (KES)"),
+						fieldname: "paid_amount",
+						fieldtype: "Currency",
+						default: frm.doc.amount,
+						hidden: 1,
+					},
+				]),
+			],
+			primary_action_label: __("Confirm Collection"),
+			primary_action(values) {
+				if (values.collector_phone && !is_valid_ke_phone(values.collector_phone)) {
+					frappe.msgprint({
+						title: __("Invalid Phone Number"),
+						message: __("Collector Phone '{0}' is not a valid Kenyan number.", [values.collector_phone]),
+						indicator: "red",
+					});
+					return;
+				}
+				if (values.payment_received) {
+					if (!values.mode_of_payment) {
+						frappe.msgprint({ title: __("Required"), message: __("Please select Mode of Payment."), indicator: "red" });
+						return;
+					}
+					if (!values.paid_amount || values.paid_amount <= 0) {
+						frappe.msgprint({ title: __("Required"), message: __("Please enter a valid Amount."), indicator: "red" });
+						return;
+					}
+				}
+				d.hide();
+				frappe.call({
+					method: `${PARCEL_API}.collect_parcel`,
+					args: {
+						parcel_name: frm.doc.name,
+						collected_by: values.collected_by,
+						collector_phone: values.collector_phone || "",
+						collector_id_number: values.collector_id_number || "",
+						payment_received: values.payment_received ? 1 : 0,
+						mode_of_payment: values.mode_of_payment || "",
+						paid_amount: values.paid_amount || 0,
+					},
+					callback(r) {
+						if (r.message) {
+							const paid = r.message.payment_status === "Paid";
+							frappe.show_alert({
+								message: __(
+									"Parcel collected. Invoice {0}. Payment: {1}.",
+									[r.message.invoice, r.message.payment_status]
+								),
+								indicator: paid ? "green" : "orange",
+							});
+							frm.reload_doc();
+						}
+					},
+				});
+			},
+		});
+
+		if (!already_paid) {
+			d.fields_dict.payment_received.$input.on("change", function () {
+				const checked = d.get_value("payment_received");
+				d.set_df_property("mode_of_payment", "hidden", checked ? 0 : 1);
+				d.set_df_property("paid_amount", "hidden", checked ? 0 : 1);
+				d.refresh();
+			});
+		}
+
+		frm.add_custom_button(__("Collect Parcel"), () => d.show(), __("Actions"));
 	},
 
 	// ── View Invoice shortcut (after collection) ────────────────────

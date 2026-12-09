@@ -59,19 +59,69 @@ class Parcel(Document):
 # ------------------------------------------------------------------
 
 @frappe.whitelist()
+def create_invoice(parcel_name, payment_received=0, mode_of_payment="", paid_amount=0):
+	"""
+	Standalone invoice creation — callable at any point in the parcel lifecycle.
+	Used for Pre-paid billing before collection, or any time the user needs
+	to raise an invoice independently of the collect workflow.
+
+	Returns dict: {invoice: <name>, payment_status: <Paid|Unpaid>}
+	"""
+	doc = frappe.get_doc("Parcel", parcel_name)
+
+	if doc.docstatus != 1:
+		frappe.throw(_("Parcel must be submitted before creating an invoice."))
+	if doc.sales_invoice:
+		frappe.throw(
+			_("An invoice ({0}) already exists for this parcel.").format(doc.sales_invoice)
+		)
+
+	payment_received = frappe.utils.cint(payment_received)
+	paid_amount = frappe.utils.flt(paid_amount)
+
+	if payment_received:
+		if not mode_of_payment:
+			frappe.throw(_("Mode of Payment is required when recording payment."))
+		if paid_amount <= 0:
+			frappe.throw(_("Paid Amount must be greater than zero."))
+
+	new_payment_status = "Paid" if payment_received else "Unpaid"
+
+	invoice = _create_sales_invoice(
+		doc,
+		payment_received=payment_received,
+		mode_of_payment=mode_of_payment,
+		paid_amount=paid_amount,
+	)
+
+	doc.db_set("sales_invoice", invoice.name)
+	doc.db_set("payment_status", new_payment_status)
+
+	frappe.get_doc({
+		"doctype": "Comment",
+		"comment_type": "Info",
+		"reference_doctype": "Parcel",
+		"reference_name": doc.name,
+		"content": _("Sales Invoice {0} created manually. Payment status: {1}.").format(
+			invoice.name, new_payment_status
+		),
+	}).insert(ignore_permissions=True)
+
+	return {"invoice": invoice.name, "payment_status": new_payment_status}
+
+
+@frappe.whitelist()
 def collect_parcel(parcel_name, collected_by, collector_phone="", collector_id_number="",
 				   payment_received=0, mode_of_payment="", paid_amount=0):
 	"""
-	Marks a parcel as Collected and creates a Sales Invoice.
+	Marks a parcel as Collected.
 
-	If payment_received=1:
-	  - Creates a POS invoice (is_pos=1) with the payment entry in the payments child table.
-	  - Submits the invoice immediately (it auto-reconciles via POS).
-	  - Sets parcel payment_status = 'Paid'.
+	If an invoice already exists (e.g. pre-paid billing done earlier):
+	  - Skips invoice creation.
+	  - If payment_received=1, marks the existing invoice as paid via a Payment Entry.
 
-	If payment_received=0:
-	  - Creates a standard invoice (is_pos=0), submits it as an open receivable.
-	  - Sets parcel payment_status = 'Unpaid'.
+	If no invoice exists yet:
+	  - Creates one (POS if payment_received=1, standard otherwise).
 
 	Returns dict: {invoice: <name>, payment_status: <Paid|Unpaid>}
 	"""
@@ -98,36 +148,49 @@ def collect_parcel(parcel_name, collected_by, collector_phone="", collector_id_n
 		if paid_amount <= 0:
 			frappe.throw(_("Paid Amount must be greater than zero."))
 
-	# Update parcel fields
-	new_payment_status = "Paid" if payment_received else "Unpaid"
+	# Mark parcel collected
 	doc.db_set("status", "Collected")
 	doc.db_set("collected_by", collected_by)
 	doc.db_set("collector_id_number", collector_id_number)
 	doc.db_set("collector_phone", collector_phone)
 	doc.db_set("collection_time", now_datetime())
-	doc.db_set("payment_status", new_payment_status)
 	doc.reload()
 
-	invoice = _create_sales_invoice(
-		doc,
-		payment_received=payment_received,
-		mode_of_payment=mode_of_payment,
-		paid_amount=paid_amount,
-	)
+	existing_invoice = doc.sales_invoice
 
-	doc.db_set("sales_invoice", invoice.name)
+	if existing_invoice:
+		# Invoice already exists (pre-paid path) — just update payment status
+		new_payment_status = doc.payment_status  # keep what it already is
+		if payment_received and doc.payment_status != "Paid":
+			# Record payment against the existing invoice
+			_record_payment(existing_invoice, mode_of_payment, paid_amount)
+			new_payment_status = "Paid"
+			doc.db_set("payment_status", "Paid")
+		invoice_name = existing_invoice
+	else:
+		# No invoice yet — create one now (Pay on Delivery path)
+		new_payment_status = "Paid" if payment_received else "Unpaid"
+		invoice = _create_sales_invoice(
+			doc,
+			payment_received=payment_received,
+			mode_of_payment=mode_of_payment,
+			paid_amount=paid_amount,
+		)
+		doc.db_set("sales_invoice", invoice.name)
+		doc.db_set("payment_status", new_payment_status)
+		invoice_name = invoice.name
 
 	frappe.get_doc({
 		"doctype": "Comment",
 		"comment_type": "Info",
 		"reference_doctype": "Parcel",
 		"reference_name": doc.name,
-		"content": _("Sales Invoice {0} created on collection. Payment status: {1}.").format(
-			invoice.name, new_payment_status
+		"content": _("Parcel collected. Invoice: {0}. Payment status: {1}.").format(
+			invoice_name, new_payment_status
 		),
 	}).insert(ignore_permissions=True)
 
-	return {"invoice": invoice.name, "payment_status": new_payment_status}
+	return {"invoice": invoice_name, "payment_status": new_payment_status}
 
 
 def _create_sales_invoice(doc, payment_received=0, mode_of_payment="", paid_amount=0):
@@ -168,6 +231,34 @@ def _create_sales_invoice(doc, payment_received=0, mode_of_payment="", paid_amou
 	invoice.submit()
 
 	return invoice
+
+
+def _record_payment(invoice_name, mode_of_payment, amount):
+	"""Creates a Payment Entry against an existing submitted Sales Invoice."""
+	invoice = frappe.get_doc("Sales Invoice", invoice_name)
+	if invoice.outstanding_amount <= 0:
+		return  # already fully paid
+
+	payment = frappe.get_doc({
+		"doctype": "Payment Entry",
+		"payment_type": "Receive",
+		"party_type": "Customer",
+		"party": invoice.customer,
+		"mode_of_payment": mode_of_payment,
+		"paid_amount": amount,
+		"received_amount": amount,
+		"references": [
+			{
+				"reference_doctype": "Sales Invoice",
+				"reference_name": invoice_name,
+				"allocated_amount": amount,
+			}
+		],
+		"reference_no": invoice_name,
+		"reference_date": frappe.utils.today(),
+	})
+	payment.insert(ignore_permissions=True)
+	payment.submit()
 
 
 # ------------------------------------------------------------------
