@@ -27,6 +27,9 @@ frappe.pages["parcel-dashboard"].on_page_load = function (wrapper) {
 			<!-- Status KPI cards -->
 			<div class="row" id="status-cards"></div>
 
+			<!-- Uninvoiced alert card -->
+			<div class="row mt-2" id="uninvoiced-row"></div>
+
 			<!-- Revenue + Invoice + Payment Mode -->
 			<div class="row mt-3">
 				<div class="col-md-4 mb-3">
@@ -126,6 +129,7 @@ function load_dashboard(wrapper) {
 			if (!r.message) return;
 			const d = r.message;
 			render_status_cards(d.status_counts);
+			render_uninvoiced_card(d.uninvoiced_count);
 			render_revenue(d.revenue);
 			render_invoice_summary(d.payment_summary);
 			render_profitability(d.revenue, d.profitability);
@@ -136,6 +140,50 @@ function load_dashboard(wrapper) {
 			render_recent_parcels(d.recent_parcels);
 			$("#last-updated").text(__("Updated: {0}", [frappe.datetime.now_time()]));
 		},
+	});
+}
+
+// ─── Uninvoiced alert card ────────────────────────────────────────────
+
+function render_uninvoiced_card(data) {
+	const container = $("#uninvoiced-row");
+	container.empty();
+	if (!data || data.count === 0) return;
+
+	const link = `/app/parcel?docstatus=1&sales_invoice=&sales_invoice=Is Not Set`;
+	const amount = `KES ${format_number(data.total_amount || 0, null, 2)}`;
+
+	container.html(`
+		<div class="col-12">
+			<a href="/app/parcel?docstatus=1" style="text-decoration:none" onclick="
+				frappe.set_route('List', 'Parcel', {docstatus: 1, sales_invoice: ['is', '']});
+				return false;
+			">
+				<div class="card" style="border-left:4px solid #e67e22;background:#fef9f0;">
+					<div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+						<div>
+							<span style="font-size:1.1rem;">🧾</span>
+							<b style="font-size:0.95rem;margin-left:6px;color:#e67e22;">
+								${__("{0} parcel(s) have not been invoiced", [data.count])}
+							</b>
+							<span class="text-muted small ml-2">${__("Total value:")} ${amount}</span>
+						</div>
+						<span class="text-muted small">${__("Click to view →")}</span>
+					</div>
+				</div>
+			</a>
+		</div>
+	`);
+
+	// Use frappe routing for the link
+	container.find(".card").css("cursor", "pointer").on("click", () => {
+		frappe.set_route("List", "Parcel", { docstatus: 1 });
+		setTimeout(() => {
+			frappe.route_hooks.after_load = (listview) => {
+				listview.filter_area.add("Parcel", "sales_invoice", "is", "not set");
+				listview.refresh();
+			};
+		}, 100);
 	});
 }
 
