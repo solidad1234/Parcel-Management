@@ -14,6 +14,7 @@ def get_dashboard_data():
 	"""
 	return {
 		"status_counts": _get_status_counts(),
+		"uninvoiced_count": _get_uninvoiced_count(),
 		"payment_summary": _get_payment_summary(),
 		"revenue": _get_revenue_summary(),
 		"profitability": _get_profitability_summary(),
@@ -38,6 +39,17 @@ def _get_status_counts():
 			'Returned','Lost','Damaged','Unclaimed')
 	""", as_dict=True)
 	return rows
+
+
+def _get_uninvoiced_count():
+	"""Submitted parcels with no sales invoice linked, regardless of status."""
+	result = frappe.db.sql("""
+		SELECT COUNT(*) as count, SUM(amount) as total_amount
+		FROM `tabParcel`
+		WHERE docstatus = 1
+		  AND (sales_invoice IS NULL OR sales_invoice = '')
+	""", as_dict=True)
+	return result[0] if result else {"count": 0, "total_amount": 0}
 
 
 def _get_payment_summary():
