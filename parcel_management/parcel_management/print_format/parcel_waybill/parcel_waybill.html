@@ -224,7 +224,7 @@
     <div class="label">Waybill No.</div>
     <div class="waybill-no">{{ doc.name }}</div>
     <div class="route">{{ doc.origin_branch }} &mdash; {{ doc.destination_branch }}</div>
-    <div class="date-line">Date: {{ frappe.format(doc.creation, {"fieldtype":"Date"}) }}</div>
+    <div class="date-line">Date: {{ doc.posting_date }}</div>
   </div>
 
   <div class="divider"></div>

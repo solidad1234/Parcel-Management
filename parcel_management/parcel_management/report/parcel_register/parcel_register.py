@@ -16,7 +16,7 @@ def execute(filters=None):
 def get_columns():
 	return [
 		{"label": _("Parcel #"),          "fieldname": "name",               "fieldtype": "Link",     "options": "Parcel",         "width": 140},
-		{"label": _("Date"),              "fieldname": "creation",            "fieldtype": "Date",                                  "width": 100},
+		{"label": _("Date"),              "fieldname": "posting_date",        "fieldtype": "Date",                                  "width": 100},
 		{"label": _("Customer"),          "fieldname": "customer",            "fieldtype": "Link",     "options": "Customer",        "width": 150},
 		{"label": _("Status"),            "fieldname": "status",              "fieldtype": "Data",                                  "width": 130},
 		{"label": _("Payment Mode"),      "fieldname": "payment_mode",        "fieldtype": "Data",                                  "width": 120},
@@ -40,11 +40,11 @@ def get_data(filters):
 	values = {}
 
 	if filters.get("from_date"):
-		conditions.append("DATE(p.creation) >= %(from_date)s")
+		conditions.append("p.posting_date >= %(from_date)s")
 		values["from_date"] = getdate(filters["from_date"])
 
 	if filters.get("to_date"):
-		conditions.append("DATE(p.creation) <= %(to_date)s")
+		conditions.append("p.posting_date <= %(to_date)s")
 		values["to_date"] = getdate(filters["to_date"])
 
 	if filters.get("status"):
@@ -72,7 +72,7 @@ def get_data(filters):
 	rows = frappe.db.sql(f"""
 		SELECT
 			p.name,
-			DATE(p.creation) as creation,
+			p.posting_date,
 			p.customer,
 			p.sender_name,
 			p.sender_phone,
@@ -91,7 +91,7 @@ def get_data(filters):
 		FROM `tabParcel` p
 		LEFT JOIN `tabParcel Manifest Item` pmi ON pmi.parcel = p.name
 		WHERE {where}
-		ORDER BY p.creation DESC
+		ORDER BY p.posting_date DESC
 	""", values, as_dict=True)
 
 	return rows
