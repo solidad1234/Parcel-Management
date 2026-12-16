@@ -136,7 +136,7 @@ def _get_top_routes():
 		SELECT origin_branch, destination_branch, COUNT(*) as count
 		FROM `tabParcel`
 		WHERE docstatus = 1
-		  AND creation >= %s
+		  AND posting_date >= %s
 		GROUP BY origin_branch, destination_branch
 		ORDER BY count DESC
 		LIMIT 10
@@ -170,14 +170,14 @@ def _get_unclaimed_soon():
 
 
 def _get_recent_parcels():
-	"""Last 20 parcels created today."""
+	"""Last 20 parcels posted today."""
 	rows = frappe.db.sql("""
 		SELECT name, customer, sender_name, recipient_name,
 			origin_branch, destination_branch, status,
-			payment_mode, payment_status, amount, creation
+			payment_mode, payment_status, amount, posting_date
 		FROM `tabParcel`
 		WHERE docstatus = 1
-		  AND DATE(creation) = %s
+		  AND posting_date = %s
 		ORDER BY creation DESC
 		LIMIT 20
 	""", (nowdate(),), as_dict=True)
