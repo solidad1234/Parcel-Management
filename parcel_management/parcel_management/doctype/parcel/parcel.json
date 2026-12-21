@@ -81,7 +81,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Payment Mode",
-   "options": "Pay on Delivery\nPre-paid",
+   "options": "Pay on Delivery\nPre-paid\nAccount Customer",
    "reqd": 1
   },
   {
@@ -110,6 +110,7 @@
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount (KES)",
+   "read_only": 1,
    "reqd": 1
   },
   {

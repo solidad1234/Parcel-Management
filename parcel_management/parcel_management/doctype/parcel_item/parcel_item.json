@@ -7,6 +7,8 @@
  "field_order": [
   "description",
   "qty",
+  "rate",
+  "amount",
   "weight",
   "remarks"
  ],
@@ -25,6 +27,20 @@
    "in_list_view": 1,
    "label": "Qty",
    "reqd": 1
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Rate (KES)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount (KES)",
+   "read_only": 1
   },
   {
    "fieldname": "weight",

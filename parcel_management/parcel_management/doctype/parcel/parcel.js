@@ -17,7 +17,12 @@ function is_valid_email(email) {
 // ─── Form events ─────────────────────────────────────────────────────
 
 frappe.ui.form.on("Parcel", {
+	items_add(frm) { calculate_parcel_total(frm); },
+	items_remove(frm) { calculate_parcel_total(frm); },
+	validate(frm) { calculate_parcel_total(frm); },
+
 	refresh(frm) {
+		bind_live_item_pricing(frm);
 		frm.trigger("set_status_color");
 		frm.trigger("add_create_invoice_button");
 		frm.trigger("add_collect_button");
@@ -141,6 +146,9 @@ frappe.ui.form.on("Parcel", {
 
 			d.fields_dict.payment_received.$input.on("change", toggle_payment_fields);
 			d.show();
+			frappe.db.get_single_value("Parcel Settings", "default_mode_of_payment").then((mode) => {
+				if (mode) d.set_value("mode_of_payment", mode);
+			});
 			setTimeout(toggle_payment_fields, 80);
 		}, __("Actions"));
 	},
@@ -257,7 +265,12 @@ frappe.ui.form.on("Parcel", {
 			});
 		}
 
-		frm.add_custom_button(__("Collect Parcel"), () => d.show(), __("Actions"));
+		frm.add_custom_button(__("Collect Parcel"), () => {
+			frappe.db.get_single_value("Parcel Settings", "default_mode_of_payment").then((mode) => {
+				if (mode) d.set_value("mode_of_payment", mode);
+				d.show();
+			});
+		}, __("Actions"));
 	},
 
 	// ── View Invoice shortcut (after collection) ────────────────────
@@ -300,6 +313,49 @@ frappe.ui.form.on("Parcel", {
 		});
 	},
 });
+
+// Child table handlers must be registered with the parent form script so they
+// run while users edit Parcel Item rows in the Parcel grid.
+frappe.ui.form.on("Parcel Item", {
+	qty(frm, cdt, cdn) { calculate_item_amount(frm, cdt, cdn); },
+	rate(frm, cdt, cdn) { calculate_item_amount(frm, cdt, cdn); },
+});
+
+function calculate_item_amount(frm, cdt, cdn) {
+	const row = locals[cdt][cdn];
+	frappe.model.set_value(cdt, cdn, "amount", (row.qty || 0) * (row.rate || 0));
+	calculate_parcel_total(frm);
+}
+
+function bind_live_item_pricing(frm) {
+	const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+	if (!grid) return;
+
+	grid.wrapper
+		.off("input.parcel_pricing", 'input[data-fieldname="qty"], input[data-fieldname="rate"]')
+		.on("input.parcel_pricing", 'input[data-fieldname="qty"], input[data-fieldname="rate"]', function () {
+			const fieldname = this.getAttribute("data-fieldname");
+			const row_name = $(this).closest(".grid-row").attr("data-name");
+			const row = row_name && locals["Parcel Item"] && locals["Parcel Item"][row_name];
+			if (!row) return;
+
+			const value = parseFloat(this.value);
+			row[fieldname] = Number.isFinite(value) ? value : 0;
+			row.amount = (row.qty || 0) * (row.rate || 0);
+
+			const grid_row = grid.grid_rows_by_docname[row_name];
+			if (grid_row) grid_row.refresh_field("amount");
+			calculate_parcel_total(frm);
+		});
+}
+
+function calculate_parcel_total(frm) {
+	const total = (frm.doc.items || []).reduce(
+		(sum, item) => sum + (item.qty || 0) * (item.rate || 0),
+		0
+	);
+	frm.set_value("amount", total);
+}
 
 // ─── Field-level validation helpers ──────────────────────────────────
 
