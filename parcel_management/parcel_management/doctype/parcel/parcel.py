@@ -10,9 +10,18 @@ from frappe.utils import now_datetime
 class Parcel(Document):
 
 	def validate(self):
+		self._calculate_item_amounts()
 		self._validate_branches()
 		self._validate_phones()
 		self._validate_emails()
+
+	def _calculate_item_amounts(self):
+		"""Keep item amounts and the parcel total consistent on the server."""
+		total = 0
+		for item in self.items:
+			item.amount = (item.qty or 0) * (item.rate or 0)
+			total += item.amount
+		self.amount = total
 
 	def on_submit(self):
 		if self.status not in ("Received",):
